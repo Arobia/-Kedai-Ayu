@@ -1,0 +1,130 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kedai Ayu</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:#fff5f5;color:#292020}
+header{background:#c90018;color:white;padding:25px 18px;text-align:center}
+header h1{font-size:32px;margin:5px}
+header p{margin:8px}
+main{padding:16px;max-width:700px;margin:auto}
+h2{color:#b90018}
+.menu{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+.item{background:white;border-radius:14px;overflow:hidden;box-shadow:0 2px 8px #0002;padding-bottom:12px}
+.photo{height:115px;background:linear-gradient(135deg,#ffe0e0,#fff);display:flex;align-items:center;justify-content:center;font-size:55px}
+.item h3{font-size:16px;margin:10px 10px 5px}
+.price{color:#c90018;font-weight:bold;margin:0 10px 10px}
+.item button,.btn{border:0;border-radius:8px;padding:10px;background:#c90018;color:white;font-weight:bold}
+.item button{margin-left:10px}
+.cart{background:white;padding:15px;border-radius:14px;margin-top:22px}
+input{padding:10px;border:1px solid #ccc;border-radius:8px;width:100%;margin:5px 0}
+.admin{background:#fff;border-radius:12px;padding:15px;margin-top:20px}
+.small{font-size:12px;color:#777}
+footer{text-align:center;padding:22px;color:#777}
+</style>
+</head>
+<body>
+<header>
+<h1>❤️ KEDAI AYU ❤️</h1>
+<p>Jajanan & Minuman Favorit Keluarga</p>
+<p>Pesan mudah, nikmati bersama!</p>
+</header>
+<main>
+<h2>🍹 Menu Minuman</h2>
+<div class="menu" id="drinks"></div>
+
+<h2>🍜 Menu Makanan</h2>
+<div class="menu" id="foods"></div>
+
+<div class="cart">
+<h2>🛒 Keranjang Pesanan</h2>
+<div id="cart">Belum ada pesanan.</div>
+<p><b>Total: <span id="total">Rp0</span></b></p>
+<input id="customer" placeholder="Nama pemesan">
+<input id="address" placeholder="Alamat / catatan pesanan">
+<button class="btn" onclick="order()">PESAN VIA WHATSAPP</button>
+</div>
+
+<div class="admin">
+<h2>⚙️ Kelola Menu</h2>
+<p class="small">Ubah harga atau tambahkan menu baru di sini.</p>
+<input id="newname" placeholder="Nama menu">
+<input id="newprice" type="number" placeholder="Harga (contoh: 10000)">
+<select id="newcategory">
+<option value="drinks">Minuman</option>
+<option value="foods">Makanan</option>
+</select>
+<button class="btn" onclick="addMenu()">+ Tambah Menu</button>
+<div id="manage"></div>
+</div>
+</main>
+<footer>Kedai Ayu • Terima kasih sudah berbelanja ❤️</footer>
+<script>
+const initial=[
+{name:"Tea Juss",price:0,cat:"drinks",emoji:"🧋"},
+{name:"Marimas",price:0,cat:"drinks",emoji:"🥤"},
+{name:"Jasjus",price:0,cat:"drinks",emoji:"🍹"},
+{name:"Nutrisari",price:0,cat:"drinks",emoji:"🍊"},
+{name:"Bonteh",price:0,cat:"drinks",emoji:"🧃"},
+{name:"Good Day Freeze",price:0,cat:"drinks",emoji:"☕"},
+{name:"Pop Ice",price:0,cat:"drinks",emoji:"🥛"},
+{name:"Kwetiau Goreng",price:10000,cat:"foods",emoji:"🍜"},
+{name:"Gabin isi 4",price:10000,cat:"foods",emoji:"🥪"},
+{name:"Mix Platter",price:10000,cat:"foods",emoji:"🍟"},
+{name:"Basreng",price:10000,cat:"foods",emoji:"🍘"},
+{name:"Tahu Jeletot isi 4",price:12000,cat:"foods",emoji:"🌶️"},
+{name:"Mie Jontor",price:0,cat:"foods",emoji:"🍝"}
+];
+let menu=JSON.parse(localStorage.getItem("kedaiMenu")||"null")||initial;
+let cart=[];
+const rupiah=n=>"Rp"+Number(n).toLocaleString("id-ID");
+function save(){localStorage.setItem("kedaiMenu",JSON.stringify(menu));render()}
+function render(){
+["drinks","foods"].forEach(cat=>{
+document.getElementById(cat).innerHTML=menu.map((m,i)=>m.cat===cat?
+`<div class="item"><div class="photo">${m.emoji||"🍽️"}</div><h3>${m.name}</h3><p class="price">${m.price?rupiah(m.price):"Harga belum diatur"}</p><button onclick="addCart(${i})">Tambah</button></div>`:"").join("");
+});
+document.getElementById("cart").innerHTML=cart.length?cart.map((c,i)=>`${c.name} × ${c.qty} — ${rupiah(c.price*c.qty)} <button onclick="removeCart(${i})">Hapus</button>`).join("<hr>"):"Belum ada pesanan.";
+document.getElementById("total").textContent=rupiah(cart.reduce((s,c)=>s+c.price*c.qty,0));
+document.getElementById("manage").innerHTML=menu.map((m,i)=>`<hr><b>${m.name}</b><input type="number" value="${m.price}" id="price${i}" placeholder="Harga"><button onclick="editPrice(${i})">Simpan harga</button> <button onclick="deleteMenu(${i})">Hapus menu</button>`).join("");
+}
+function addCart(i){
+if(!menu[i].price){alert("Harga menu ini belum diatur.");return}
+let found=cart.find(c=>c.name===menu[i].name);
+if(found)found.qty++;else cart.push({...menu[i],qty:1});
+render();
+}
+function removeCart(i){cart.splice(i,1);render()}
+function addMenu(){
+let name=document.getElementById("newname").value.trim();
+let price=Number(document.getElementById("newprice").value);
+let cat=document.getElementById("newcategory").value;
+if(!name||price<=0){alert("Isi nama dan harga menu terlebih dahulu.");return}
+menu.push({name,price,cat,emoji:cat==="drinks"?"🥤":"🍽️"});
+save();document.getElementById("newname").value="";document.getElementById("newprice").value="";
+}
+function editPrice(i){
+let p=Number(document.getElementById("price"+i).value);
+if(p<0)return alert("Harga tidak boleh negatif");
+menu[i].price=p;save();alert("Harga berhasil disimpan.");
+}
+function deleteMenu(i){
+if(confirm("Hapus menu ini?")){menu.splice(i,1);save()}
+}
+function order(){
+if(!cart.length)return alert("Keranjang masih kosong.");
+let name=document.getElementById("customer").value.trim();
+if(!name)return alert("Masukkan nama pemesan.");
+let msg=`Halo Kedai Ayu, saya ${name} ingin memesan:\n\n`;
+cart.forEach(c=>msg+=`${c.name} x ${c.qty} = ${rupiah(c.price*c.qty)}\n`);
+msg+=`\nTotal: ${rupiah(cart.reduce((s,c)=>s+c.price*c.qty,0))}\nCatatan: ${document.getElementById("address").value}`;
+window.open("https://wa.me/6285157861884?text="+encodeURIComponent(msg),"_blank");
+}
+render();
+</script>
+</body>
+</html>
